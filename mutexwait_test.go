@@ -97,16 +97,11 @@ func TestDoubleUnlockPanics(t *testing.T) {
 	muw.LockInfinite()
 	muw.Unlock()
 
-	defer func() {
-		if recover() == nil {
-			t.Fatal("second Unlock should panic")
-		}
-		if muw.IsLocked() {
-			t.Fatal("mutex should not be locked after double unlock")
-		}
-	}()
+	assertPanics(t, "second Unlock should panic", muw.Unlock)
 
-	muw.Unlock()
+	if muw.IsLocked() {
+		t.Fatal("mutex should not be locked after double unlock")
+	}
 }
 
 func TestUnlockOfUnlockedPanics(t *testing.T) {
@@ -114,13 +109,21 @@ func TestUnlockOfUnlockedPanics(t *testing.T) {
 
 	muw := new(sync.MutexWait)
 
+	assertPanics(t, "Unlock on a never-locked mutex should panic", muw.Unlock)
+}
+
+// assertPanics fails the test if f does not panic. recover only works in a
+// deferred function, so it must not be moved to t.Cleanup.
+func assertPanics(t *testing.T, msg string, f func()) {
+	t.Helper()
+
 	defer func() {
 		if recover() == nil {
-			t.Fatal("Unlock on a never-locked mutex should panic")
+			t.Error(msg)
 		}
 	}()
 
-	muw.Unlock()
+	f()
 }
 
 func TestContextCancelled(t *testing.T) {
