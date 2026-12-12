@@ -74,9 +74,16 @@ func (m *MutexWait) LockContext(ctx context.Context) bool {
 	}
 }
 
+// Unlock releases the mutex.
+//
+// As with sync.Mutex, it is a programming error to call Unlock on a mutex
+// that is not locked, and Unlock panics in that case. Unlock must only be
+// called by the goroutine that currently holds the lock: a stale or duplicate
+// Unlock issued after another goroutine has acquired the mutex cannot be
+// detected and would release that goroutine's lock.
 func (m *MutexWait) Unlock() {
 	if !m.locked.CompareAndSwap(true, false) {
-		return
+		panic("sync: unlock of unlocked MutexWait")
 	}
 	m.mu.Unlock()
 }

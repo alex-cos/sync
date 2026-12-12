@@ -89,18 +89,38 @@ func TestMutexContext(t *testing.T) {
 	}
 }
 
-func TestDoubleUnlock(t *testing.T) {
+func TestDoubleUnlockPanics(t *testing.T) {
 	t.Parallel()
 
 	muw := new(sync.MutexWait)
 
 	muw.LockInfinite()
 	muw.Unlock()
-	muw.Unlock()
 
-	if muw.IsLocked() {
-		t.Fatal("mutex should not be locked after double unlock")
-	}
+	defer func() {
+		if recover() == nil {
+			t.Fatal("second Unlock should panic")
+		}
+		if muw.IsLocked() {
+			t.Fatal("mutex should not be locked after double unlock")
+		}
+	}()
+
+	muw.Unlock()
+}
+
+func TestUnlockOfUnlockedPanics(t *testing.T) {
+	t.Parallel()
+
+	muw := new(sync.MutexWait)
+
+	defer func() {
+		if recover() == nil {
+			t.Fatal("Unlock on a never-locked mutex should panic")
+		}
+	}()
+
+	muw.Unlock()
 }
 
 func TestContextCancelled(t *testing.T) {

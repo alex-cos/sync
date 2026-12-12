@@ -16,7 +16,7 @@ A Go package providing `MutexWait`, a mutex wrapper with timeout, context suppor
 - **LockContext** — lock with context cancellation support
 - **LockInfinite** — blocking lock without timeout
 - **IsLocked** — check if the mutex is currently held
-- **Double-Unlock safe** — calling `Unlock` on an already unlocked mutex is a no-op
+- **Unlock misuse detection** — calling `Unlock` on an unlocked mutex panics, like `sync.Mutex`
 
 ## Installation
 
