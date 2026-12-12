@@ -34,8 +34,13 @@ func (m *MutexWait) LockInfinite() {
 }
 
 func (m *MutexWait) Lock(timeout time.Duration) bool {
+	// Fast path: avoid allocating a timer and a ticker when uncontended.
+	if m.TryLock() {
+		return true
+	}
+
 	if timeout <= 0 {
-		return m.TryLock()
+		return false
 	}
 
 	timer := time.NewTimer(timeout)
@@ -45,31 +50,36 @@ func (m *MutexWait) Lock(timeout time.Duration) bool {
 	defer ticker.Stop()
 
 	for {
-		if m.TryLock() {
-			return true
-		}
-
 		select {
 		case <-timer.C:
 			return false
 		case <-ticker.C:
 		}
+
+		if m.TryLock() {
+			return true
+		}
 	}
 }
 
 func (m *MutexWait) LockContext(ctx context.Context) bool {
+	// Fast path: avoid allocating a ticker when uncontended.
+	if m.TryLock() {
+		return true
+	}
+
 	ticker := time.NewTicker(sleepTime)
 	defer ticker.Stop()
 
 	for {
-		if m.TryLock() {
-			return true
-		}
-
 		select {
 		case <-ctx.Done():
 			return false
 		case <-ticker.C:
+		}
+
+		if m.TryLock() {
+			return true
 		}
 	}
 }
